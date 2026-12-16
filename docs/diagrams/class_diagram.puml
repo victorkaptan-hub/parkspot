@@ -1,0 +1,63 @@
+@startuml class_diagram
+class Space {
+  +id: int
+  +number: str
+  +kind: SpaceKind
+  +rate: int
+  +active: bool
+}
+enum SpaceKind {
+  STANDARD
+  EV
+  DISABLED
+}
+class Reservation {
+  +id: int
+  +space_id: int
+  +plate: str
+  +start: datetime
+  +end: datetime
+  +price: int
+  +status: ReservationStatus
+  +overlaps(start, end): bool
+}
+enum ReservationStatus {
+  ACTIVE
+  CANCELLED
+}
+class ParkingService {
+  -repo: SqliteRepository
+  -clock: Callable
+  +add_space(number, kind, rate)
+  +reserve(space_id, plate, start, end)
+  +cancel_reservation(reservation_id)
+}
+class SqliteRepository {
+  -conn: sqlite3.Connection
+  +add_space(space)
+  +get_space(id)
+  +find_space_by_number(number)
+  +list_spaces()
+  +add_reservation(res)
+  +get_reservation(id)
+  +active_for_space(id)
+  +count_active_by_plate(plate, now)
+  +set_reservation_status(id, status)
+}
+class ParkSpotError <<exception>>
+class ValidationError
+class DuplicateSpace
+class SpaceNotFound
+class SpaceBusy
+Space "1" *-- "0..*" Reservation : бронюється
+Space "1" --> "1" SpaceKind : kind
+Reservation "1" --> "1" ReservationStatus : status
+ParkingService o-- "1" SqliteRepository
+ParkingService ..> Reservation : <<create>>
+SqliteRepository ..> Reservation : <<persist>>
+ParkingService ..> ParkSpotError : <<throws>>
+ValidationError --|> ParkSpotError
+DuplicateSpace --|> ParkSpotError
+SpaceNotFound --|> ParkSpotError
+SpaceBusy --|> ParkSpotError
+@enduml

@@ -1,0 +1,24 @@
+@startuml sequence_reserve_space
+actor "Водій" as U
+participant CLI
+participant ParkingService as S
+participant SqliteRepository as R
+U -> CLI : parkspot reserve 1 aa1234bb START END
+CLI -> S : reserve(1, "aa1234bb", start, end)
+S -> R : get_space(1)
+R --> S : Space(rate = 20)
+S -> S : normalize_plate(), validate_interval()
+S -> R : active_for_space(1)
+R --> S : активні бронювання місця
+alt інтервали не перетинаються і ліміт броней не перевищено
+  S -> R : count_active_by_plate("AA1234BB", now)
+  R --> S : 1
+  S -> R : add_reservation(Reservation(1, "AA1234BB", ..., 40))
+  R --> S : Reservation(id = 1)
+  S --> CLI : Reservation
+  CLI --> U : «Бронювання №1 ... до сплати 40 грн»
+else інакше
+  S --> CLI : SpaceBusy / PlateLimitExceeded
+  CLI --> U : «Помилка: ...»
+end
+@enduml

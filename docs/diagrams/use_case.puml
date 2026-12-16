@@ -1,0 +1,34 @@
+@startuml use_case
+left to right direction
+actor "Водій" as Driver
+actor "Адміністратор\nпаркомісць" as Admin
+rectangle "Система ParkSpot" {
+  usecase "Переглянути вільні місця\nна інтервал" as UC1
+  usecase "Забронювати паркомісце" as UC2
+  usecase "Скасувати бронювання" as UC3
+  usecase "Переглянути історію\nбронювань за авто" as UC4
+  usecase "Додати паркомісце" as UC5
+  usecase "Продовжити бронювання" as UC6
+  usecase "Експортувати доходи\nу файл CSV" as UC7
+  usecase "Переглянути статистику\nзавантаженості" as UC8
+  usecase "Перевірити перетин\nінтервалів" as UC9
+  usecase "Перевірити ліміт броней\nна номер авто" as UC10
+  usecase "Розрахувати вартість" as UC11
+  usecase "Застосувати знижку 10 %" as UC12
+  usecase "Перевірити тариф\nі номер місця" as UC13
+}
+Driver --> UC1
+Driver --> UC2
+Driver --> UC3
+Driver --> UC4
+Admin --> UC5
+Admin --> UC6
+Admin --> UC7
+Admin --> UC8
+UC2 ..> UC9 : <<include>>
+UC2 ..> UC10 : <<include>>
+UC2 ..> UC11 : <<include>>
+UC6 ..> UC9 : <<include>>
+UC5 ..> UC13 : <<include>>
+UC12 ..> UC11 : <<extend>>
+@enduml
