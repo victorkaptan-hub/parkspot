@@ -25,6 +25,25 @@ CREATE TABLE IF NOT EXISTS reservations (
 """
 
 
+def _to_text(moment: datetime) -> str:
+    return moment.isoformat(timespec="seconds")
+
+
+def _row_to_space(row) -> Optional[Space]:
+    if row is None:
+        return None
+    return Space(row["number"], SpaceKind(row["kind"]), row["rate"],
+                 bool(row["active"]), row["id"])
+
+
+def _row_to_reservation(row) -> Optional[Reservation]:
+    if row is None:
+        return None
+    return Reservation(row["space_id"], row["plate"], datetime.fromisoformat(row["start_at"]),
+                       datetime.fromisoformat(row["end_at"]), row["price"],
+                       ReservationStatus(row["status"]), row["id"])
+
+
 class SqliteRepository:
     def __init__(self, path=":memory:"):
         self._conn = sqlite3.connect(path)
@@ -42,29 +61,22 @@ class SqliteRepository:
 
     def get_space(self, space_id: int) -> Optional[Space]:
         row = self._conn.execute("SELECT * FROM spaces WHERE id = ?", (space_id,)).fetchone()
-        if row is None:
-            return None
-        return Space(row["number"], SpaceKind(row["kind"]), row["rate"],
-                     bool(row["active"]), row["id"])
+        return _row_to_space(row)
 
     def find_space_by_number(self, number: str) -> Optional[Space]:
         row = self._conn.execute("SELECT * FROM spaces WHERE number = ?", (number,)).fetchone()
-        if row is None:
-            return None
-        return Space(row["number"], SpaceKind(row["kind"]), row["rate"],
-                     bool(row["active"]), row["id"])
+        return _row_to_space(row)
 
     def list_spaces(self) -> List[Space]:
         rows = self._conn.execute("SELECT * FROM spaces ORDER BY id").fetchall()
-        return [Space(row["number"], SpaceKind(row["kind"]), row["rate"],
-                      bool(row["active"]), row["id"]) for row in rows]
+        return [_row_to_space(row) for row in rows]
 
     def add_reservation(self, res: Reservation) -> Reservation:
         cur = self._conn.execute(
             "INSERT INTO reservations (space_id, plate, start_at, end_at, price, status) "
             "VALUES (?, ?, ?, ?, ?, ?)",
-            (res.space_id, res.plate, res.start.isoformat(timespec="seconds"),
-             res.end.isoformat(timespec="seconds"), res.price, res.status.value),
+            (res.space_id, res.plate, _to_text(res.start), _to_text(res.end), res.price,
+             res.status.value),
         )
         self._conn.commit()
         res.id = cur.lastrowid
@@ -73,33 +85,25 @@ class SqliteRepository:
     def get_reservation(self, reservation_id: int) -> Optional[Reservation]:
         row = self._conn.execute("SELECT * FROM reservations WHERE id = ?",
                                  (reservation_id,)).fetchone()
-        if row is None:
-            return None
-        return Reservation(row["space_id"], row["plate"], datetime.fromisoformat(row["start_at"]),
-                           datetime.fromisoformat(row["end_at"]), row["price"],
-                           ReservationStatus(row["status"]), row["id"])
+        return _row_to_reservation(row)
 
     def active_for_space(self, space_id: int) -> List[Reservation]:
         rows = self._conn.execute(
             "SELECT * FROM reservations WHERE space_id = ? AND status = ? ORDER BY start_at",
             (space_id, ReservationStatus.ACTIVE.value),
         ).fetchall()
-        return [Reservation(row["space_id"], row["plate"], datetime.fromisoformat(row["start_at"]),
-                            datetime.fromisoformat(row["end_at"]), row["price"],
-                            ReservationStatus(row["status"]), row["id"]) for row in rows]
+        return [_row_to_reservation(row) for row in rows]
 
     def list_by_plate(self, plate: str) -> List[Reservation]:
         rows = self._conn.execute(
             "SELECT * FROM reservations WHERE plate = ? ORDER BY start_at", (plate,)
         ).fetchall()
-        return [Reservation(row["space_id"], row["plate"], datetime.fromisoformat(row["start_at"]),
-                            datetime.fromisoformat(row["end_at"]), row["price"],
-                            ReservationStatus(row["status"]), row["id"]) for row in rows]
+        return [_row_to_reservation(row) for row in rows]
 
     def count_active_by_plate(self, plate: str, now: datetime) -> int:
         row = self._conn.execute(
             "SELECT COUNT(*) AS n FROM reservations WHERE plate = ? AND status = ? AND end_at > ?",
-            (plate, ReservationStatus.ACTIVE.value, now.isoformat(timespec="seconds")),
+            (plate, ReservationStatus.ACTIVE.value, _to_text(now)),
         ).fetchone()
         return row["n"]
 
