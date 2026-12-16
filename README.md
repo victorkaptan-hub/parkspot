@@ -1,3 +1,5 @@
+![CI](https://github.com/victorkaptan-hub/parkspot/actions/workflows/ci.yml/badge.svg)
+
 # ParkSpot
 
 Консольний застосунок для обліку паркомісць і бронювань на інтервал часу.
@@ -24,3 +26,11 @@ python -m parkspot cancel 1
 - [UML Use Case](docs/diagrams/use_case.png)
 - [UML Class](docs/diagrams/class_diagram.png)
 - [UML Sequence: бронювання місця](docs/diagrams/sequence_reserve_space.png)
+
+## Тестування
+
+```
+pip install -r requirements.txt
+python -m pytest --cov=parkspot
+flake8 src tests --max-line-length=100
+```
