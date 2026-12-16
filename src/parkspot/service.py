@@ -1,7 +1,7 @@
 """Бізнес-логіка ParkSpot."""
 from datetime import datetime
 
-from .errors import ValidationError
+from .errors import DuplicateSpace, ValidationError
 from .models import Space, SpaceKind
 
 
@@ -21,5 +21,8 @@ class ParkingService:
             raise ValidationError("Невідомий тип місця (standard, ev або disabled)")
         if rate < 1 or rate > 1000:
             raise ValidationError("Тариф має бути від 1 до 1000 грн/год")
-        space = Space(number.strip(), kind, rate)
+        number = number.strip().upper()
+        if self.repo.find_space_by_number(number) is not None:
+            raise DuplicateSpace(f"Місце з номером {number} уже існує")
+        space = Space(number, kind, rate)
         return self.repo.add_space(space)
