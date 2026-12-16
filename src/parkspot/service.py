@@ -1,11 +1,15 @@
 """Бізнес-логіка ParkSpot."""
-from datetime import datetime
+from datetime import datetime, timedelta
 
+from .constants import MAX_ACTIVE_PER_PLATE, MIN_CANCEL_NOTICE_HOURS
 from .errors import (DuplicateSpace, PlateLimitExceeded, ReservationNotFound, SpaceBusy,
                      SpaceNotFound, TooLateToCancel, ValidationError)
 from .models import Reservation, ReservationStatus, Space
 from .validation import (normalize_plate, validate_interval, validate_kind, validate_rate,
                          validate_space_number)
+
+
+MIN_CANCEL_NOTICE = timedelta(hours=MIN_CANCEL_NOTICE_HOURS)
 
 
 class ParkingService:
@@ -33,11 +37,13 @@ class ParkingService:
                     if item.overlaps(start, end):
                         busy = True
                 if not busy:
-                    if self.repo.count_active_by_plate(code, now) < 2:
+                    if self.repo.count_active_by_plate(code, now) < MAX_ACTIVE_PER_PLATE:
                         res = Reservation(space_id, code, start, end, hours * space.rate)
                         return self.repo.add_reservation(res)
                     else:
-                        raise PlateLimitExceeded(f"Авто {code} уже має 2 активні бронювання")
+                        raise PlateLimitExceeded(
+                            f"Авто {code} уже має максимум активних бронювань "
+                            f"({MAX_ACTIVE_PER_PLATE})")
                 else:
                     raise SpaceBusy(f"Місце {space.number} зайняте на цей інтервал")
             else:
@@ -50,11 +56,13 @@ class ParkingService:
         res = self.repo.get_reservation(reservation_id)
         if res is not None:
             if res.status == ReservationStatus.ACTIVE:
-                if (res.start - now).total_seconds() >= 3600:
+                if res.start - now >= MIN_CANCEL_NOTICE:
                     return self.repo.set_reservation_status(reservation_id,
                                                             ReservationStatus.CANCELLED)
                 else:
-                    raise TooLateToCancel("Скасування можливе не пізніше ніж за 1 годину")
+                    raise TooLateToCancel(
+                        f"Скасування можливе не пізніше ніж за {MIN_CANCEL_NOTICE_HOURS} "
+                        "год до початку")
             else:
                 raise ValidationError("Бронювання вже скасовано")
         else:

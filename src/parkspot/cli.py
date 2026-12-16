@@ -2,6 +2,7 @@
 import argparse
 from datetime import datetime
 
+from .constants import DATE_FORMAT
 from .errors import ParkSpotError, ValidationError
 from .service import ParkingService
 from .storage import SqliteRepository
@@ -9,7 +10,7 @@ from .storage import SqliteRepository
 
 def parse_datetime(text):
     try:
-        return datetime.strptime(text, "%Y-%m-%d %H:%M")
+        return datetime.strptime(text, DATE_FORMAT)
     except ValueError:
         raise ValidationError("Дата має мати формат РРРР-ММ-ДД ГГ:ХХ")
 
@@ -46,8 +47,8 @@ def run(argv=None, clock=datetime.now):
             end = parse_datetime(args.end)
             res = service.reserve(args.space_id, args.plate, start, end)
             print(f"Бронювання №{res.id}: місце {res.space_id}, авто {res.plate}, "
-                  f"{res.start.strftime('%Y-%m-%d %H:%M')} – "
-                  f"{res.end.strftime('%Y-%m-%d %H:%M')}, до сплати {res.price} грн")
+                  f"{res.start.strftime(DATE_FORMAT)} – "
+                  f"{res.end.strftime(DATE_FORMAT)}, до сплати {res.price} грн")
         elif args.command == "cancel":
             res = service.cancel_reservation(args.reservation_id)
             print(f"Бронювання №{res.id} скасовано")
